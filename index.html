@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Complete Web Map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet-measure/dist/leaflet-measure.css"/>
+
+<style>
+html, body { height:100%; margin:0; }
+#map { width:100%; height:100%; }
+.legend {
+  background:white;
+  padding:10px;
+  border-radius:6px;
+  box-shadow:0 0 5px rgba(0,0,0,.3);
+}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+<script src="https://unpkg.com/leaflet-measure/dist/leaflet-measure.js"></script>
+
+<script>
+const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap'
+});
+
+const sat = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  { attribution: '© Esri' }
+);
+
+const map = L.map('map', {
+  center: [-13.5, 34.0],
+  zoom: 6,
+  layers: [osm]
+});
+
+const data = {
+  "type":"FeatureCollection",
+  "features":[{
+    "type":"Feature",
+    "properties":{"Name":"Final Web Map","Info":"Published-ready Leaflet map"},
+    "geometry":{"type":"Point","coordinates":[34,-13.5]}
+  }]
+};
+
+const layer = L.geoJSON(data, {
+  pointToLayer:(f,ll)=>L.circleMarker(ll,{
+    radius:8, fillColor:"#e91e63", color:"#000", weight:1, fillOpacity:.9
+  }),
+  onEachFeature:(f,l)=>l.bindPopup(`<b>${f.properties.Name}</b><br>${f.properties.Info}`)
+}).addTo(map);
+
+L.control.layers(
+  {"OpenStreetMap":osm,"Satellite":sat},
+  {"Project Data":layer},
+  {collapsed:false}
+).addTo(map);
+
+L.control.scale().addTo(map);
+
+L.Control.geocoder({defaultMarkGeocode:false})
+  .on('markgeocode',e=>map.fitBounds(e.geocode.bbox))
+  .addTo(map);
+
+L.control.measure({
+  primaryLengthUnit:'kilometers',
+  primaryAreaUnit:'hectares'
+}).addTo(map);
+
+const legend = L.control({position:'bottomright'});
+legend.onAdd = function(){
+  const div = L.DomUtil.create('div','legend');
+  div.innerHTML = "<b>Legend</b><br><span style='color:#e91e63;'>●</span> Project Location";
+  return div;
+};
+legend.addTo(map);
+</script>
+</body>
+</html>
